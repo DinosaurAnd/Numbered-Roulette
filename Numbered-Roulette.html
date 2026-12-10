@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#f6f4f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121016" media="(prefers-color-scheme: dark)">
+<title>点数转盘 IDEA by XuCheng</title>
+<style>
+  /* ================= 令牌（两主题完全一致，只替换色值） ================= */
+  :root{
+    /* 间距 */
+    --gap-1:8px;
+    --gap-2:12px;
+    --gap-3:16px;
+    --gap-4:20px;
+    --gap-5:26px;
+    /* 圆角 */
+    --radius-sm:12px;
+    --radius-md:18px;
+    --radius-lg:26px;
+    --radius-pill:999px;
+    /* 控件高度（顶栏/胶囊） */
+    --ctrl-h:34px;
+    /* 阴影 */
+    --shadow:0 18px 44px rgba(38,28,58,.12);
+    --shadow-1:0 2px 8px rgba(38,28,58,.06);
+    --shadow-2:0 14px 34px rgba(38,28,58,.12);
+
+    /* —— 页面 —— */
+    --bg:#f6f4f8;
+    --bg-glow:radial-gradient(72% 52% at 50% 0%, rgba(180,140,224,.16), transparent 72%);
+    /* —— 表面 —— */
+    --panel:#ffffff;
+    --tray-bg:#ffffff;
+    --tray-line:rgba(34,31,40,.08);
+    /* —— 文字 —— */
+    --text:#221f28;
+    --muted:#7b7484;
+    --wheel-ink:#3f3a4a;
+    /* —— 描边 / 交互 —— */
+    --line:rgba(34,31,40,.10);
+    --hover:rgba(34,31,40,.06);
+    /* —— 强调三件套 —— */
+    --accent:#b48ce0;
+    --accent-ink:#ffffff;
+    --accent-glow:rgba(180,140,224,.34);
+    /* —— 马卡龙扇区（浅色） —— */
+    --mac-1:#FFB7BC;
+    --mac-2:#FFD8A8;
+    --mac-3:#FFF4A3;
+    --mac-4:#B7EFC6;
+    --mac-5:#A9DCF7;
+    --mac-6:#D9BDF2;
+    color-scheme:light;
+  }
+
+  html[data-theme="dark"]{
+    --shadow:0 18px 44px rgba(0,0,0,.50);
+    --shadow-1:0 2px 8px rgba(0,0,0,.38);
+    --shadow-2:0 16px 36px rgba(0,0,0,.55);
+
+    --bg:#121016;
+    --bg-glow:radial-gradient(72% 52% at 50% 0%, rgba(196,164,236,.16), transparent 72%);
+
+    --panel:#1b1820;
+    --tray-bg:#1b1820;
+    --tray-line:rgba(255,255,255,.09);
+
+    --text:#f0ecf5;
+    --muted:#a49cae;
+    --wheel-ink:#341f3f;
+
+    --line:rgba(255,255,255,.12);
+    --hover:rgba(255,255,255,.08);
+
+    --accent:#c4a4ec;
+    --accent-ink:#171021;
+    --accent-glow:rgba(196,164,236,.26);
+
+    /* 深色主题下扇区降明度，避免刺眼 */
+    --mac-1:#E8A2A9;
+    --mac-2:#EBC08F;
+    --mac-3:#E3D98B;
+    --mac-4:#A2D8B1;
+    --mac-5:#93C7E4;
+    --mac-6:#C3A5DC;
+    color-scheme:dark;
+  }
+
+  /* ================= 基础 ================= */
+  *,*::before,*::after{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    min-height:100vh;
+    min-height:100dvh;
+    padding:calc(24px + env(safe-area-inset-top)) 18px calc(30px + env(safe-area-inset-bottom));
+    display:flex;
+    flex-direction:column;
+    background-color:var(--bg);
+    background-image:var(--bg-glow);
+    background-repeat:no-repeat;
+    background-attachment:fixed;
+    color:var(--text);
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing:antialiased;
+    -webkit-text-size-adjust:100%;
+    -webkit-tap-highlight-color:transparent;
+    transition:background-color .35s ease, color .35s ease;
+  }
+
+  .app{
+    width:100%;
+    max-width:520px;
+    margin:auto;
+    display:flex;
+    flex-direction:column;
+  }
+
+  h1{margin:0;font-size:20px;font-weight:650;letter-spacing:.03em;}
+
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
+
+  /* ================= 顶栏与标题 ================= */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:var(--gap-2);
+    flex-wrap:wrap;
+    margin:0 0 var(--gap-4);
+  }
+
+  .brand{
+    display:block;
+    min-width:0;
+    white-space:pre;
+    line-height:1.16;
+  }
+  .brand-name{
+    font-size:clamp(16px, 4.6vw, 20px);
+    font-weight:650;
+    letter-spacing:.03em;
+  }
+  .brand-sub{
+    font-size:clamp(8px, 2.3vw, 10px);
+    font-weight:500;
+    letter-spacing:.01em;
+    color:var(--muted);
+  }
+
+  .top-actions{
+    display:flex;
+    align-items:center;
+    gap:var(--gap-1);
+    margin-left:auto;
+    flex:0 0 auto;
+  }
+
+  /* ================= 胶囊 A：主题按钮 ================= */
+  .theme-btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    height:var(--ctrl-h);
+    padding:0 16px;
+    font:inherit;
+    font-size:13px;
+    font-weight:500;
+    line-height:1;
+    letter-spacing:.02em;
+    color:var(--muted);
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius-pill);
+    box-shadow:var(--shadow-1);
+    cursor:pointer;
+    transition:color .2s, background-color .2s, border-color .2s, box-shadow .2s, transform .12s;
+  }
+  .theme-btn:hover{color:var(--text);}
+  .theme-btn:active{transform:scale(.97);}
+
+  /* ================= 转盘托盘 ================= */
+  .tray{
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:var(--gap-3);
+    border-radius:var(--radius-lg);
+    background:var(--tray-bg);
+    border:1px solid var(--tray-line);
+    box-shadow:var(--shadow);
+    transition:background-color .35s, border-color .35s, box-shadow .35s;
+  }
+
+  .wheel-box{
+    position:relative;
+    width:min(100%, 420px, 56vh);
+    aspect-ratio:1 / 1;
+    margin:0 auto;
+    cursor:pointer;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+    outline:none;
+  }
+  .wheel-box:focus-visible{
+    outline:2px solid var(--accent);
+    outline-offset:6px;
+    border-radius:50%;
+  }
+
+  #wheel{
+    position:absolute;
+    left:50%;
+    top:50%;
+    display:block;
+    transform:translate(-50%,-50%);
+    border-radius:50%;
+  }
+
+  .pointer{
+    position:absolute;
+    top:-4px;
+    left:50%;
+    width:0;
+    height:0;
+    transform:translateX(-50%);
+    border-left:10px solid transparent;
+    border-right:10px solid transparent;
+    border-top:20px solid var(--accent);
+    filter:drop-shadow(0 2px 4px rgba(0,0,0,.22));
+    pointer-events:none;
+    z-index:2;
+    transition:border-top-color .35s ease;
+  }
+
+  .hub{
+    position:absolute;
+    left:50%;
+    top:50%;
+    width:26%;
+    aspect-ratio:1 / 1;
+    transform:translate(-50%,-50%);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:50%;
+    background:var(--panel);
+    border:1px solid var(--line);
+    box-shadow:var(--shadow-1);
+    color:var(--text);
+    font-size:26px;
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+    letter-spacing:-.01em;
+    pointer-events:none;
+    z-index:1;
+    transition:background-color .35s ease, color .35s ease, border-color .35s ease;
+  }
+  .hub.pop{animation:pop .42s cubic-bezier(.3,1.2,.5,1);}
+  @keyframes pop{
+    0%{transform:translate(-50%,-50%) scale(1);}
+    42%{transform:translate(-50%,-50%) scale(1.14);}
+    100%{transform:translate(-50%,-50%) scale(1);}
+  }
+
+  /* ================= 状态栏 ================= */
+  .status{
+    margin:var(--gap-4) 0 0;
+    min-height:22px;
+    text-align:center;
+    font-size:15px;
+    letter-spacing:.01em;
+    color:var(--muted);
+    font-variant-numeric:tabular-nums;
+    transition:color .2s;
+  }
+  .status.result{color:var(--text);font-weight:600;}
+
+  /* ================= 操作区 ================= */
+  .controls{
+    margin-top:var(--gap-4);
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:var(--gap-2);
+  }
+
+  .field{display:flex;flex-direction:column;gap:var(--gap-1);}
+  .field-label{
+    font-size:12.5px;
+    line-height:1;
+    color:var(--muted);
+    letter-spacing:.02em;
+  }
+
+  /* 胶囊 B：点数步进器（与主题按钮同高、同圆角、同边框、同背景、同阴影） */
+  .stepper{
+    display:inline-flex;
+    align-items:center;
+    gap:2px;
+    height:var(--ctrl-h);
+    padding:0 6px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius-pill);
+    box-shadow:var(--shadow-1);
+    transition:background-color .3s, border-color .3s, box-shadow .3s;
+  }
+
+  .step{
+    width:26px;
+    height:26px;
+    padding:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font:inherit;
+    font-size:15px;
+    line-height:1;
+    color:var(--muted);
+    background:transparent;
+    border:none;
+    border-radius:50%;
+    cursor:pointer;
+    transition:background-color .15s, color .15s, transform .1s;
+  }
+  .step:hover{background:var(--hover);color:var(--text);}
+  .step:active{transform:scale(.92);}
+  .step:disabled{opacity:.4;cursor:default;background:transparent;}
+
+  .count{
+    width:32px;
+    height:26px;
+    padding:0;
+    border:none;
+    outline:none;
+    background:transparent;
+    color:var(--text);
+    font:inherit;
+    font-size:13px;
+    font-weight:500;
+    line-height:26px;
+    letter-spacing:.01em;
+    text-align:center;
+    font-variant-numeric:tabular-nums;
+    appearance:textfield;
+    -moz-appearance:textfield;
+  }
+  .count::-webkit-outer-spin-button,
+  .count::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  .count:disabled{opacity:.5;}
+
+  /* 包含 0 开关（胶囊同规格） */
+  .switch{
+    position:relative;
+    width:56px;
+    height:var(--ctrl-h);
+    padding:0;
+    border-radius:var(--radius-pill);
+    border:1px solid var(--line);
+    background:var(--panel);
+    box-shadow:var(--shadow-1);
+    cursor:pointer;
+    transition:background-color .25s ease, border-color .25s ease, box-shadow .3s;
+  }
+  .switch .knob{
+    position:absolute;
+    top:3px;
+    left:3px;
+    width:calc(var(--ctrl-h) - 8px);
+    height:calc(var(--ctrl-h) - 8px);
+    border-radius:50%;
+    background:var(--muted);
+    opacity:.6;
+    transition:transform .2s ease, background-color .2s ease, opacity .2s ease;
+  }
+  .switch[aria-checked="true"]{
+    background:var(--accent);
+    border-color:var(--accent);
+  }
+  .switch[aria-checked="true"] .knob{
+    transform:translateX(calc(56px - var(--ctrl-h)));
+    background:#fff;
+    opacity:1;
+  }
+  .switch:disabled{opacity:.45;cursor:default;}
+
+  /* 主行动按钮 */
+  .roll-btn{
+    width:100%;
+    height:52px;
+    margin-top:var(--gap-3);
+    font:inherit;
+    font-size:16px;
+    font-weight:650;
+    letter-spacing:.14em;
+    color:var(--accent-ink);
+    background:var(--accent);
+    border:none;
+    border-radius:var(--radius-md);
+    cursor:pointer;
+    box-shadow:0 10px 22px var(--accent-glow);
+    transition:transform .12s, opacity .2s, box-shadow .2s, background-color .35s, color .35s;
+  }
+  .roll-btn:hover{box-shadow:0 12px 26px var(--accent-glow);}
+  .roll-btn:active{transform:scale(.98);}
+  .roll-btn:disabled{opacity:.55;cursor:default;transform:none;}
+
+  .meta{
+    margin:var(--gap-2) 0 0;
+    font-size:12.5px;
+    color:var(--muted);
+    text-align:center;
+    letter-spacing:.01em;
+    font-variant-numeric:tabular-nums;
+  }
+
+  /* ================= 断点 ================= */
+  @media (max-width:430px){
+    :root{--ctrl-h:30px;}
+    .topbar{margin-bottom:var(--gap-3);gap:var(--gap-1);}
+    .top-actions{gap:var(--gap-1);}
+    .brand{max-width:100%;}
+    .theme-btn{padding:0 13px;font-size:12px;}
+    .tray{padding:var(--gap-3);}
+    .step{width:24px;height:24px;font-size:14px;}
+    .count{width:30px;height:24px;line-height:24px;font-size:12px;}
+    .status{margin-top:var(--gap-3);font-size:14px;}
+    .controls{margin-top:var(--gap-3);}
+    .roll-btn{height:50px;}
+  }
+
+  @media (max-width:380px){
+    .tray{padding:var(--gap-2);border-radius:22px;}
+    .wheel-box{width:min(100%, 84vw, 52vh);}
+    .controls{gap:10px;}
+    .roll-btn{font-size:15px;letter-spacing:.1em;}
+    .field-label{font-size:12px;}
+  }
+
+  @media (max-height:620px){
+    body{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(14px + env(safe-area-inset-bottom));}
+    .wheel-box{width:min(100%, 46vh, 380px);}
+    .topbar{margin-bottom:var(--gap-3);}
+    .status{margin-top:var(--gap-3);}
+    .controls{margin-top:var(--gap-3);}
+    .roll-btn{height:46px;margin-top:var(--gap-2);}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{
+      animation-duration:.001ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:.001ms !important;
+    }
+    .hub.pop{animation:none;}
+  }
+</style>
+<script>
+/* 首绘前决定主题，避免闪白/闪黑 */
+(function () {
+  var pref = 'auto';
+  try {
+    var raw = localStorage.getItem('spin-wheel-v1');
+    if (raw) {
+      var o = JSON.parse(raw);
+      if (o && (o.theme === 'auto' || o.theme === 'light' || o.theme === 'dark')) pref = o.theme;
+    }
+  } catch (e) { /* 存储不可用则按自动处理 */ }
+  var dark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.setAttribute('data-theme', pref === 'auto' ? (dark ? 'dark' : 'light') : pref);
+})();
+</script>
+</head>
+<body>
+<main class="app">
+  <header class="topbar">
+    <h1 class="brand"><span class="brand-name">点数转盘</span> <span class="brand-sub">IDEA by XuCheng</span></h1>
+    <div class="top-actions">
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="主题：自动，点击切换">自动</button>
+    </div>
+  </header>
+
+  <div class="tray">
+    <div class="wheel-box" id="stage" role="button" tabindex="0" aria-label="转动转盘">
+      <canvas id="wheel"></canvas>
+      <div class="hub" id="hub" aria-hidden="true"><span id="hubText">?</span></div>
+      <div class="pointer" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <p class="status" id="status" aria-live="polite">点击转盘或按「转动」开始</p>
+
+  <div class="controls">
+    <div class="field">
+      <span class="field-label">点数</span>
+      <div class="stepper">
+        <button class="step" type="button" id="minus" aria-label="减少一个点数">−</button>
+        <input class="count" id="count" type="number" inputmode="numeric" min="2" max="48" step="1" value="12" aria-label="点数">
+        <button class="step" type="button" id="plus" aria-label="增加一个点数">+</button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="field-label">包含 0</span>
+      <button class="switch" id="zeroBtn" type="button" role="switch" aria-checked="false" aria-label="包含 0">
+        <span class="knob" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+
+  <button class="roll-btn" id="spinBtn" type="button">转 动</button>
+
+  <p class="meta" id="meta">共 12 格 · 12 → 1</p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var stage = document.getElementById('stage');
+  var canvas = document.getElementById('wheel');
+  var ctx = canvas.getContext('2d');
+  var hub = document.getElementById('hub');
+  var hubText = document.getElementById('hubText');
+  var countInput = document.getElementById('count');
+  var minusBtn = document.getElementById('minus');
+  var plusBtn = document.getElementById('plus');
+  var zeroBtn = document.getElementById('zeroBtn');
+  var spinBtn = document.getElementById('spinBtn');
+  var metaEl = document.getElementById('meta');
+  var statusEl = document.getElementById('status');
+  var themeBtn = document.getElementById('themeBtn');
+  var root = document.documentElement;
+
+  var MIN_COUNT = 2;
+  var MAX_COUNT = 48;
+  var STORE_KEY = 'spin-wheel-v1';
+  var TAU = Math.PI * 2;
+  var LABEL_COLOR = '#3f3a4a';
+  var LABELS = { auto: '自动', light: '浅色', dark: '深色' };
+  var HINT = '点击转盘或按「转动」开始';
+
+  /* 马卡龙色系兜底值（正常从 CSS 变量 --mac-1…6 读取，随主题切换） */
+  var MACARON = {
+    light: ['#FFB7BC', '#FFD8A8', '#FFF4A3', '#B7EFC6', '#A9DCF7', '#D9BDF2'],
+    dark:  ['#E8A2A9', '#EBC08F', '#E3D98B', '#A2D8B1', '#93C7E4', '#C3A5DC']
+  };
+
+  var state = {
+    count: 12,
+    zero: false,
+    theme: 'auto',
+    rotation: 0,
+    spinning: false,
+    size: 0,
+    highlight: -1
+  };
+
+  /* ---------------- 基础工具 ---------------- */
+
+  function clamp(v, lo, hi) {
+    return Math.min(hi, Math.max(lo, v));
+  }
+
+  function mod2pi(x) {
+    return ((x % TAU) + TAU) % TAU;
+  }
+
+  function cssVar(name) {
+    return getComputedStyle(root).getPropertyValue(name).trim();
+  }
+
+  function currentTheme() {
+    var attr = root.getAttribute('data-theme');
+    if (attr === 'light' || attr === 'dark') return attr;
+    return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+      ? 'dark'
+      : 'light';
+  }
+
+  function resolveTheme(pref) {
+    if (pref === 'light' || pref === 'dark') return pref;
+    return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+      ? 'dark'
+      : 'light';
+  }
+
+  /* 标签顺序：N, N-1, ... 1（开启 0 时末尾追加 0），从正上方开始顺时针排列 */
+  function getLabels() {
+    var arr = [];
+    var n = state.count;
+    for (var i = 0; i < n; i++) arr.push(String(n - i));
+    if (state.zero) arr.push('0');
+    return arr;
+  }
+
+  /* 数组索引 i 的扇区占用局部角度 [i*step, (i+1)*step)，
+     局部角度以正上方为 0、顺时针递增，再叠加 rotation 后成为屏幕角度 */
+  function sectorCount() {
+    return state.count + (state.zero ? 1 : 0);
+  }
+
+  /* 反解：当前旋转下，指针（正上方）指向的扇区索引 —— 结果唯一真值来源 */
+  function indexAtPointer(rotation) {
+    var n = sectorCount();
+    var step = TAU / n;
+    var idx = Math.floor(mod2pi(-rotation) / step);
+    if (!isFinite(idx) || idx < 0) idx = 0;
+    if (idx > n - 1) idx = n - 1;
+    return idx;
+  }
+
+  /* 相邻扇区不同色的取色 */
+  function pickFills(n, palette) {
+    var out = [];
+    var i;
+    for (i = 0; i < n; i++) {
+      var c = palette[i % palette.length];
+      if (i > 0 && c === out[i - 1]) c = palette[(i + 1) % palette.length];
+      out.push(c);
+    }
+    if (n > 2 && out[0] === out[n - 1]) {
+      for (i = 0; i < palette.length; i++) {
+        if (palette[i] !== out[0] && palette[i] !== out[n - 2]) {
+          out[n - 1] = palette[i];
+          break;
+        }
+      }
+    }
+    return out;
+  }
+
+  /* ---------------- 本地存储 ---------------- */
+
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        count: state.count,
+        zero: state.zero,
+        theme: state.theme
+      }));
+    } catch (e) { /* file:// 下存储不可用时忽略 */ }
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return;
+      var o = JSON.parse(raw);
+      if (o && typeof o.count === 'number' && isFinite(o.count)) {
+        state.count = clamp(Math.round(o.count), MIN_COUNT, MAX_COUNT);
+      }
+      if (o && typeof o.zero === 'boolean') state.zero = o.zero;
+      if (o && (o.theme === 'auto' || o.theme === 'light' || o.theme === 'dark')) {
+        state.theme = o.theme;
+      }
+    } catch (e) { /* 忽略 */ }
+  }
+
+  /* ---------------- 尺寸 ---------------- */
+
+  function resize() {
+    var rect = stage.getBoundingClientRect();
+    var s = Math.floor(Math.min(rect.width, rect.height));
+    if (!isFinite(s) || s < 1) return;
+
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    state.size = s;
+
+    canvas.width = Math.round(s * dpr);
+    canvas.height = Math.round(s * dpr);
+    canvas.style.width = s + 'px';
+    canvas.style.height = s + 'px';
+
+    hub.style.fontSize = Math.max(15, Math.round(s * 0.26 * 0.44)) + 'px';
+
+    draw();
+  }
+
+  /* ---------------- 绘制 ---------------- */
+
+  function draw() {
+    var s = state.size;
+    if (!s) return;
+
+    var dpr = Math.min(window.devicePixelRatio || 1, 3);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    var cx = s / 2;
+    var cy = s / 2;
+    var r = s / 2 - 2;
+
+    var labels = getLabels();
+    var n = labels.length;
+    var step = TAU / n;
+
+    var theme = currentTheme();
+    var palette = [];
+    for (var p = 1; p <= 6; p++) {
+      var cv = cssVar('--mac-' + p);
+      if (cv) palette.push(cv);
+    }
+    if (palette.length < 3) palette = MACARON[theme];
+
+    var fills = pickFills(n, palette);
+    var sepColor = cssVar('--tray-bg') || '#ffffff';
+    var ringColor = cssVar('--tray-line') || 'rgba(0,0,0,.08)';
+    var inkColor = cssVar('--wheel-ink') || LABEL_COLOR;
+    var fontStack = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif';
+
+    var labelDist = r * 0.70;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(state.rotation);
+
+    for (var i = 0; i < n; i++) {
+      var a0 = -Math.PI / 2 + i * step;
+      var a1 = a0 + step;
+
+      /* 扇区 */
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, r, a0, a1);
+      ctx.closePath();
+      ctx.fillStyle = fills[i];
+      ctx.fill();
+
+      /* 抽中扇区高亮 */
+      if (!state.spinning && state.highlight === i) {
+        ctx.fillStyle = 'rgba(255,255,255,.34)';
+        ctx.fill();
+      }
+
+      if (n > 1) {
+        ctx.strokeStyle = sepColor;
+        ctx.lineWidth = Math.max(1, s * 0.005);
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      }
+
+      /* 数字标签：不做任何旋转或翻转，所有数字始终保持屏幕正立朝上，
+         只随扇区中心角改变位置，文字底边自然朝向圆心方向 */
+      var mid = a0 + step / 2;
+      var halfTan = Math.tan(step / 2);
+      /* 无论文字朝哪个方向，正立数字的外接尺寸都要能塞进扇区楔形：
+         m ≤ (labelDist - m) * tan(step/2)  ⇒  m ≤ labelDist * tan / (1 + tan) */
+      var reachLimit = labelDist * halfTan / (1 + halfTan) * 0.90;   /* 留 10% 余量，稳妥不压线 */
+      var sizeCap = Math.min(r * 0.155, s * 0.070);
+
+      ctx.save();
+      ctx.rotate(mid);
+      ctx.translate(labelDist, 0);
+      ctx.rotate(-(mid + state.rotation));               /* 抵消转盘旋转，文字恒定正立 */
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      var fontSize = sizeCap;
+      for (var pass = 0; pass < 2; pass++) {
+        ctx.font = '700 ' + fontSize.toFixed(1) + 'px ' + fontStack;
+        var metric = ctx.measureText(labels[i]);
+        var half = metric.width / 2;
+        var up = metric.actualBoundingBoxAscent || fontSize * 0.72;
+        var down = metric.actualBoundingBoxDescent || fontSize * 0.20;
+        var reach = Math.max(half, up, down);
+        if (reach > reachLimit && reach > 0) {
+          fontSize = Math.max(7, fontSize * reachLimit / reach);   /* 点数多时自动缩小，不越界 */
+        } else {
+          break;
+        }
+      }
+
+      ctx.font = '700 ' + fontSize.toFixed(1) + 'px ' + fontStack;
+      ctx.fillStyle = inkColor;
+      ctx.fillText(labels[i], 0, 0);
+      ctx.restore();
+    }
+
+    /* 外圈 */
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, TAU);
+    ctx.strokeStyle = ringColor;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  /* ---------------- 控件状态统一裁决 ---------------- */
+
+  function syncControls() {
+    var off = state.spinning;
+    spinBtn.disabled = off;
+    countInput.disabled = off;
+    minusBtn.disabled = off || state.count <= MIN_COUNT;
+    plusBtn.disabled = off || state.count >= MAX_COUNT;
+    zeroBtn.disabled = off;
+    stage.setAttribute('aria-busy', off ? 'true' : 'false');
+  }
+
+  /* ---------------- 转动 ---------------- */
+
+  function spin() {
+    if (state.spinning) return;
+
+    var n = sectorCount();
+    var step = TAU / n;
+    var target = Math.floor(Math.random() * n);      /* 期望停在哪个扇区 */
+    var jitter = (Math.random() - 0.5) * step * 0.60;
+
+    /* 让该扇区中心对准正上方的指针：rotation ≡ -(target+0.5)*step */
+    var targetMod = mod2pi(-(target + 0.5) * step + jitter);
+    var curMod = mod2pi(state.rotation);
+    var turns = 5 + Math.floor(Math.random() * 3);
+    var delta = mod2pi(targetMod - curMod) + turns * TAU;
+
+    var from = state.rotation;
+    var to = from + delta;
+    var duration = 3600 + Math.random() * 1100;
+    var startTime = null;
+
+    state.spinning = true;
+    state.highlight = -1;
+    hubText.textContent = '?';
+    statusEl.classList.remove('result');
+    statusEl.textContent = '转动中…';
+    syncControls();
+
+    function frame(now) {
+      if (startTime === null) startTime = now;
+      var t = Math.min(1, (now - startTime) / duration);
+      var e = 1 - Math.pow(1 - t, 5);
+
+      state.rotation = from + (to - from) * e;
+      draw();
+
+      if (t < 1) {
+        requestAnimationFrame(frame);
+        return;
+      }
+
+      state.rotation = mod2pi(to);
+      state.spinning = false;
+
+      /* 关键：结果由实际旋转角度反解，保证与指针处的扇区完全一致 */
+      var idx = indexAtPointer(state.rotation);
+      var value = getLabels()[idx];
+
+      state.highlight = idx;
+      hubText.textContent = value;
+      statusEl.textContent = '点数 ' + value;
+      statusEl.classList.add('result');
+
+      hub.classList.remove('pop');
+      void hub.offsetWidth;
+      hub.classList.add('pop');
+
+      countInput.value = String(state.count);
+      syncControls();
+      draw();
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------------- 配置同步 ---------------- */
+
+  function syncMeta() {
+    var total = state.count + (state.zero ? 1 : 0);
+    metaEl.textContent = '共 ' + total + ' 格 · ' + state.count + ' → ' + (state.zero ? '0' : '1');
+  }
+
+  function applyConfig(reset) {
+    if (reset) {
+      state.highlight = -1;
+      hubText.textContent = '?';
+      statusEl.classList.remove('result');
+      statusEl.textContent = HINT;
+      /* 让首个扇区中心正对指针，避免指针正好压在分界线上 */
+      state.rotation = mod2pi(-(TAU / sectorCount()) * 0.5);
+    }
+    countInput.value = String(state.count);
+    zeroBtn.setAttribute('aria-checked', state.zero ? 'true' : 'false');
+    syncMeta();
+    syncControls();
+    save();
+    draw();
+  }
+
+  function setCount(v) {
+    state.count = clamp(Math.round(v), MIN_COUNT, MAX_COUNT);
+    applyConfig(true);
+  }
+
+  function setTheme(mode, persist) {
+    state.theme = (mode === 'light' || mode === 'dark') ? mode : 'auto';
+    root.setAttribute('data-theme', resolveTheme(state.theme));
+    themeBtn.textContent = LABELS[state.theme];
+    themeBtn.setAttribute('aria-label', '主题：' + LABELS[state.theme] + '，点击切换');
+    if (persist) save();
+    draw();
+  }
+
+  /* ---------------- 事件 ---------------- */
+
+  stage.addEventListener('click', function () { spin(); });
+
+  stage.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      spin();
+    }
+  });
+
+  spinBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    spin();
+  });
+
+  minusBtn.addEventListener('click', function () {
+    if (state.spinning) return;
+    setCount(state.count - 1);
+  });
+
+  plusBtn.addEventListener('click', function () {
+    if (state.spinning) return;
+    setCount(state.count + 1);
+  });
+
+  countInput.addEventListener('input', function () {
+    if (state.spinning) return;
+    var v = parseInt(countInput.value, 10);
+    if (isNaN(v)) return;
+    state.count = clamp(v, MIN_COUNT, MAX_COUNT);
+    state.highlight = -1;
+    hubText.textContent = '?';
+    statusEl.classList.remove('result');
+    statusEl.textContent = HINT;
+    syncMeta();
+    syncControls();
+    save();
+    draw();
+  });
+
+  countInput.addEventListener('change', function () {
+    var v = parseInt(countInput.value, 10);
+    if (isNaN(v)) v = 12;
+    setCount(v);
+  });
+
+  countInput.addEventListener('blur', function () {
+    countInput.value = String(state.count);
+  });
+
+  zeroBtn.addEventListener('click', function () {
+    if (state.spinning) return;
+    state.zero = !state.zero;
+    applyConfig(true);
+  });
+
+  themeBtn.addEventListener('click', function () {
+    var order = ['auto', 'light', 'dark'];
+    var next = order[(order.indexOf(state.theme) + 1) % order.length];
+    setTheme(next, true);
+  });
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function () {
+    setTimeout(resize, 150);
+  });
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () { resize(); }).observe(stage);
+  }
+
+  if (window.matchMedia) {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    var onScheme = function () {
+      if (state.theme === 'auto') {
+        root.setAttribute('data-theme', resolveTheme('auto'));
+        draw();
+      }
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onScheme);
+    else if (mq.addListener) mq.addListener(onScheme);
+  }
+
+  document.addEventListener('dblclick', function (e) {
+    e.preventDefault();
+  }, { passive: false });
+
+  /* ---------------- 初始化 ---------------- */
+
+  load();
+  setTheme(state.theme, false);
+  applyConfig(true);
+  resize();
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(resize).catch(function () {});
+  }
+
+  window.addEventListener('load', resize);
+})();
+</script>
+</body>
+</html>
